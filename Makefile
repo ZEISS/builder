@@ -75,6 +75,13 @@ cluster-delete: ## Destroy the local Kubernetes cluster using kind.
 	$(GO_KIND) delete cluster --name $(CLUSTER_NAME)
 	@echo "✅ Kind cluster destroyed successfully."
 
+.PHONY: cluster-install
+cluster-install: ## Install the application on the local Kubernetes cluster.
+	helm upgrade --install builder ./helm \
+  --namespace my-namespace \
+  --create-namespace
+	@echo "✅ Application installed successfully."
+
 .PHONY: vet
 vet: ## Run go vet against code.
 	$(GO) vet ./...

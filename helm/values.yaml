@@ -27,10 +27,9 @@ global:
   imagePullSecrets: []
 
   # -- Labels for the all deployed pods
-  podLabels:
-    {}
+  podLabels: {}
 
-    # -- Annotations for the all deployed pods
+  # -- Annotations for the all deployed pods
   podAnnotations: {}
 
   # -- Toggle and define pod-level security context.
@@ -96,10 +95,9 @@ server:
   podAnnotations: {}
 
   # -- Labels to be added to zones controller pods
-  podLabels:
-    {}
+  podLabels: {}
 
-    # -- Additional volumes to the zones controller pod
+  # -- Additional volumes to the zones controller pod
   volumes: []
 
   # -- [Node selector]
@@ -112,7 +110,21 @@ server:
   affinity: {}
 
   # -- zones controller listening port
-  containerPort: 8081
+  containerPort: 3000
+
+  # -- auto scaling
+  autoscaling:
+    # -- Enable auto scaling for the zones controller
+    enabled: false
+    # -- Minimum number of replicas for the zones controller
+    minReplicas: 1
+    # -- Maximum number of replicas for the zones controller
+    maxReplicas: 10
+    # -- Target CPU utilization percentage for the zones controller
+    targetCPUUtilizationPercentage: 80
+    # -- Target memory utilization percentage for the zones controller
+    targetMemoryUtilizationPercentage: 80
+
 
   # -- Metrics listening port
   metricsPort: 8080
@@ -160,11 +172,19 @@ server:
       drop:
         - ALL
 
+  # -- Service definition for the zones controller
+  service:
+    # -- Service type
+    type: ClusterIP
+    # -- Service port
+    port: 80
+
+  # -- Annotations for the zones controller pods
   serviceAccount:
     # -- Create a service account for the zones controller
     create: true
     # -- Service account name
-    name: zones-controller
+    name: builder
     # -- Annotations applied to created service account
     annotations: {}
     # -- Labels applied to created service account
@@ -205,6 +225,9 @@ server:
     # -- Database connection URI
     # -- ENV: BUILDER_POSTGRES_ENABLED
     enabled: true
+    # -- Run database migrations
+    # -- ENV:
+    migrations: true
     # -- Database host
     # -- ENV: BUILDER_POSTGRES_HOST
     host: localhost
@@ -227,23 +250,32 @@ server:
     # -- ENV: BUILDER_POSTGRES_TABLE_PREFIX
     tablePrefix: builder_
 
-# -- HTTP server configuration
-http:
-  # -- Enable HTTP server
-  enabled: true
-  # -- HTTP server address
-  addr: 0.0.0.0:8080
-  # -- TLS configuration
-  tls:
-    # -- Enable TLS
-    enabled: false
-    # -- TLS certificate
-    cert:
-    # -- TLS key
-    key:
-  # -- Upstream timeout
-  upstreamTimeout:
-  # -- CORS allowed origins
-  corsAllowedOrigins: ["*"]
-  # -- CORS allowed headers
-  corsAllowedHeaders: ["*"]
+  # -- HTTP server configuration
+  http:
+    # -- Enable HTTP server
+    enabled: true
+    # -- HTTP server address
+    addr: 0.0.0.0:8080
+    # -- TLS configuration
+    tls:
+      # -- Enable TLS
+      enabled: false
+      # -- TLS certificate
+      cert:
+      # -- TLS key
+      key:
+    # -- Upstream timeout
+    upstreamTimeout:
+    # -- CORS allowed origins
+    corsAllowedOrigins: ["*"]
+    # -- CORS allowed headers
+    corsAllowedHeaders: ["*"]
+
+  # -- Migrate configuration
+  migrate:
+    # --
+    podLabels: {}
+    # --
+    annotations: {}
+    # --
+    image: ""

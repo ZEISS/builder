@@ -9,7 +9,7 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  {{- if not .Values.autoscaling.enabled }}
+  {{- if not .Values.server.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount}}
   {{- end }}
   selector:
@@ -31,9 +31,9 @@ spec:
       serviceAccountName: {{ include "builder.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{ if or (and .Values.database.applyMigrations .Values.database.waitForMigrations) .Values.extraInitContainers }}
+      {{ if or (and .Values.server.database.runMigrations .Values.database.waitForMigrations) .Values.extraInitContainers }}
       initContainers:
-        {{- if and .Values.database.applyMigrations .Values.database.waitForMigrations }}
+        {{- if and .Values.seerver.database.runMigrations .Values.database.waitForMigrations }}
         - name: wait-for-migration
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
@@ -51,66 +51,66 @@ spec:
         - name: {{ .Chart.Name }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ .Values.server.image.repository }}:{{ .Values.server.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.server.image.pullPolicy }}
           args: []
           ports:
 
             - name: http
-              containerPort: {{ (split ":" .Values.http.addr)._1 }}
+              containerPort: {{ (split ":" .Values.server.http.addr)._1 }}
               protocol: TCP
 
           env:
 
-            {{- with .Values.domain }}
+            {{- with .Values.server.domain }}
             - name: BUILDER_DOMAIN
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.environment }}
+            {{- with .Values.server.environment }}
             - name: BUILDER_ENVIRONMENT
               value: {{ . | quote }}
             {{- end }}
-            {{- if hasKey .Values.oidc "enabled" }}
+            {{- if hasKey .Values.server.oidc "enabled" }}
             - name: BUILDER_OIDC_ENABLED
-              value: {{ .Values.oidc.enabled | quote }}
+              value: {{ .Values.server.oidc.enabled | quote }}
             {{- end }}
-            {{- with .Values.oidc.issuerUrl }}
+            {{- with .Values.server.oidc.issuerUrl }}
             - name: BUILDER_OIDC_ISSUER_URL
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.oidc.audience }}
+            {{- with .Values.server.oidc.audience }}
             - name: BUILDER_OIDC_AUDIENCE
               value: {{ . | quote }}
             {{- end }}
-            {{- if hasKey .Values.database "enabled" }}
+            {{- if hasKey .Values.server.database "enabled" }}
             - name: BUILDER_POSTGRES_ENABLED
-              value: {{ .Values.database.enabled | quote }}
+              value: {{ .Values.server.database.enabled | quote }}
             {{- end }}
-            {{- with .Values.database.host }}
+            {{- with .Values.server.database.host }}
             - name: BUILDER_POSTGRES_HOST
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.database.port }}
+            {{- with .Values.server.database.port }}
             - name: BUILDER_POSTGRES_PORT
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.database.database }}
+            {{- with .Values.server.database.database }}
             - name: BUILDER_POSTGRES_DATABASE
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.database.user }}
+            {{- with .Values.server.database.user }}
             - name: BUILDER_POSTGRES_USER
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.database.password }}
+            {{- with .Values.server.database.password }}
             - name: BUILDER_POSTGRES_PASSWORD
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.database.sslMode }}
+            {{- with .Values.server.database.sslMode }}
             - name: BUILDER_POSTGRES_SSL_MODE
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.database.tablePrefix }}
+            {{- with .Values.server.database.tablePrefix }}
             - name: BUILDER_POSTGRES_TABLE_PREFIX
               value: {{ . | quote }}
             {{- end }}

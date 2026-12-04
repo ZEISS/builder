@@ -4,19 +4,21 @@ metadata:
   name: {{ include "builder.fullname" . }}
   labels:
     {{- include "builder.labels" . | nindent 4 }}
-  {{- with .Values.service.annotations }}
+  {{- with .Values.server.podAnnotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
+{{- with .Values.server }}
 spec:
-  type: {{ .Values.service.type }}
+  type: {{ .service.type }}
   ports:
-    {{- if .Values.http.enabled }}
+    {{- if .http.enabled }}
     - name: http
-      port: {{ (split ":" .Values.http.addr)._1 }}
+      port: {{ (split ":" .http.addr)._1 }}
       targetPort: http
       protocol: TCP
     {{- end }}
 
   selector:
     {{- include "builder.selectorLabels" . | nindent 4 }}
+{{- end }}

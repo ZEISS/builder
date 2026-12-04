@@ -1,15 +1,38 @@
 {{/*
+NOTE: These helpers expect the root context. When calling them from inside a
+"range" or "with" block, pass the root context explicitly, e.g.:
+  {{ include "builder.selectorLabels" $ }}
+The helpers below also guard against a missing .Chart/.Release/.Values so
+they no longer fail with a nil pointer error.
+*/}}
+
+{{/*
 Expand the name of the chart.
 */}}
 {{- define "builder.name" -}}
-{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- $name := "builder" }}
+{{- if .Chart }}
+{{- $name = .Chart.Name }}
+{{- end }}
+{{- if and .Values .Values.nameOverride }}
+{{- $name = .Values.nameOverride }}
+{{- end }}
+{{- $name | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Create builder default tag
 */}}
 {{- define "builder.defaultTag" -}}
-{{- default .Chart.AppVersion .Values.global.image.tag }}
+{{- $appVersion := "" }}
+{{- if .Chart }}
+{{- $appVersion = .Chart.AppVersion }}
+{{- end }}
+{{- $tag := "" }}
+{{- if and .Values .Values.global .Values.global.image .Values.global.image.tag }}
+{{- $tag = .Values.global.image.tag }}
+{{- end }}
+{{- default $appVersion $tag }}
 {{- end -}}
 
 {{/*
@@ -18,14 +41,18 @@ We truncate at 63 chars because some Kubernetes name fields are limited to this 
 If release name contains chart name it will be used as a full name.
 */}}
 {{- define "builder.fullname" -}}
-{{- if .Values.fullnameOverride }}
+{{- if and .Values .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
-{{- if contains $name .Release.Name }}
-{{- .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- $name := include "builder.name" . }}
+{{- $releaseName := "" }}
+{{- if .Release }}
+{{- $releaseName = .Release.Name }}
+{{- end }}
+{{- if contains $name $releaseName }}
+{{- $releaseName | trunc 63 | trimSuffix "-" }}
 {{- else }}
-{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- printf "%s-%s" $releaseName $name | trunc 63 | trimSuffix "-" }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -34,7 +61,11 @@ If release name contains chart name it will be used as a full name.
 Create chart name and version as used by the chart label.
 */}}
 {{- define "builder.chart" -}}
+{{- if .Chart }}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- include "builder.name" . }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -43,10 +74,12 @@ Common labels
 {{- define "builder.labels" -}}
 helm.sh/chart: {{ include "builder.chart" . }}
 {{ include "builder.selectorLabels" . }}
-{{- if .Chart.AppVersion }}
+{{- if and .Chart .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
+{{- if .Release }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -54,16 +87,18 @@ Selector labels
 */}}
 {{- define "builder.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "builder.name" . }}
+{{- if .Release }}
 app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
 {{- end }}
 
 {{/*
 Create the name of the service account to use
 */}}
 {{- define "builder.serviceAccountName" -}}
-{{- if .Values.serviceAccount.create }}
-{{- default (include "builder.fullname" .) .Values.serviceAccount.name }}
+{{- if .Values.server.serviceAccount.create }}
+{{- default (include "builder.fullname" .) .Values.server.serviceAccount.name }}
 {{- else }}
-{{- default "default" .Values.serviceAccount.name }}
+{{- default "default" .Values.server.serviceAccount.name }}
 {{- end }}
 {{- end }}
