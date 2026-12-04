@@ -75,6 +75,11 @@ cluster-delete: ## Destroy the local Kubernetes cluster using kind.
 	$(GO_KIND) delete cluster --name $(CLUSTER_NAME)
 	@echo "✅ Kind cluster destroyed successfully."
 
+.PHONY: cluster-export
+cluster-export: ## Export the kind cluster configuration.
+	$(GO_KIND) export kubeconfig --name $(CLUSTER_NAME)
+	@echo "✅ Kind cluster configuration exported successfully."
+
 .PHONY: cluster-install
 cluster-install: ## Install the application on the local Kubernetes cluster.
 	helm upgrade --install builder ./helm \
