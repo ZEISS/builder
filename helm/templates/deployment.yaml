@@ -61,44 +61,58 @@ spec:
               protocol: TCP
 
           env:
-            {{- if .Values.database.uri }}
-            - name: POSTGRES_URL
-              value: "{{ .Values.database.uri }}"
-            {{- else if .Values.database.uriSecret }}
-            - name: POSTGRES_URL
-              valueFrom:
-                secretKeyRef:
-                  name: "{{ .Values.database.uriSecret }}"
-                  key: "uri"
-            {{- end }}
 
-            {{- if .Values.database.prefix }}
-            - name: SERVICE_LENS_DATABASE_TABLE_PREFIX
-              value: "{{ .Values.database.prefix }}"
+            {{- with .Values.domain }}
+            - name: BUILDER_DOMAIN
+              value: {{ . | quote }}
             {{- end }}
-
-            {{- if .Values.http.addr }}
-            - name: SERVICE_LENS_ADDR
-              value: "{{ .Values.http.addr }}"
+            {{- with .Values.environment }}
+            - name: BUILDER_ENVIRONMENT
+              value: {{ . | quote }}
             {{- end }}
-
-            {{- if .Values.goth.github.clientID }}
-            - name: SERVICE_LENS_GITHUB_CLIENT_ID
-              value: "{{ .Values.goth.github.clientID }}"
+            {{- if hasKey .Values.oidc "enabled" }}
+            - name: BUILDER_OIDC_ENABLED
+              value: {{ .Values.oidc.enabled | quote }}
             {{- end }}
-
-            {{- if .Values.goth.github.clientSecret }}
-            - name: SERVICE_LENS_GITHUB_CLIENT_SECRET
-              value: "{{ .Values.goth.github.clientSecret }}"
+            {{- with .Values.oidc.issuerUrl }}
+            - name: BUILDER_OIDC_ISSUER_URL
+              value: {{ . | quote }}
             {{- end }}
-
-            {{- if .Values.goth.github.callbackUrl }}
-            - name: SERVICE_LENS_GITHUB_CALLBACK_URL
-              value: "{{ .Values.goth.github.callbackUrl }}"
+            {{- with .Values.oidc.audience }}
+            - name: BUILDER_OIDC_AUDIENCE
+              value: {{ . | quote }}
             {{- end }}
-
-            {{- with .Values.extraEnvVars }}
-              {{- toYaml . | nindent 12 }}
+            {{- if hasKey .Values.database "enabled" }}
+            - name: BUILDER_POSTGRES_ENABLED
+              value: {{ .Values.database.enabled | quote }}
+            {{- end }}
+            {{- with .Values.database.host }}
+            - name: BUILDER_POSTGRES_HOST
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.port }}
+            - name: BUILDER_POSTGRES_PORT
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.database }}
+            - name: BUILDER_POSTGRES_DATABASE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.user }}
+            - name: BUILDER_POSTGRES_USER
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.password }}
+            - name: BUILDER_POSTGRES_PASSWORD
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.sslMode }}
+            - name: BUILDER_POSTGRES_SSL_MODE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.tablePrefix }}
+            - name: BUILDER_POSTGRES_TABLE_PREFIX
+              value: {{ . | quote }}
             {{- end }}
 
           resources:

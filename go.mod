@@ -14,6 +14,7 @@ tool (
 	github.com/zeiss/pkg/cmd/helm/update
 	gotest.tools/gotestsum
 	mvdan.cc/gofumpt
+	sigs.k8s.io/kind/cmd/kind
 )
 
 replace github.com/dprotaso/go-yit v0.0.0-20260209000607-dfb86291624d => github.com/dprotaso/go-yit v0.0.0-20250513224043-18a80f8f6df4
