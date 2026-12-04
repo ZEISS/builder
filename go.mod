@@ -45,7 +45,7 @@ require (
 	github.com/gofiber/fiber/v3 v3.7.0
 	github.com/gofiber/storage/azureblob/v2 v2.4.5
 	github.com/gofiber/utils v1.2.0
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
 	github.com/kelseyhightower/envconfig v1.4.0
