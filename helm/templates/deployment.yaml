@@ -1,16 +1,18 @@
+{{- $srv := .Values.server -}}
+{{- $domain := required "server.domain is required" $srv.domain -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ include "builder.fullname" . }}
   labels:
-    {{- include "builder.labels" . | nindent 4 }}
-  {{- with .Values.annotations }}
+    {{- include "builder.commonLabels" . | nindent 4 }}
+  {{- with $srv.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  {{- if not .Values.server.autoscaling.enabled }}
-  replicas: {{ .Values.replicaCount}}
+  {{- if not $srv.autoscaling.enabled }}
+  replicas: {{ $srv.replicas }}
   {{- end }}
   selector:
     matchLabels:
@@ -18,128 +20,159 @@ spec:
   template:
     metadata:
       annotations:
-      {{- with .Values.podAnnotations }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- with (merge (deepCopy $srv.podAnnotations) .Values.global.podAnnotations) }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       labels:
         {{- include "builder.selectorLabels" . | nindent 8 }}
+        {{- with (merge (deepCopy $srv.podLabels) .Values.global.podLabels) }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
-      {{- with .Values.imagePullSecrets }}
+      {{- with ($srv.imagePullSecrets | default .Values.global.imagePullSecrets) }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "builder.serviceAccountName" . }}
-      securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{ if or (and .Values.server.database.runMigrations .Values.database.waitForMigrations) .Values.extraInitContainers }}
-      initContainers:
-        {{- if and .Values.seerver.database.runMigrations .Values.database.waitForMigrations }}
-        - name: wait-for-migration
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
-          image: "{{ .Values.initContainer.repository }}:{{ .Values.initContainer.tag }}"
-          imagePullPolicy: {{ .Values.initContainer.pullPolicy }}
-          args: ["job-wr", '{{ include "builder.fullname" . }}-migrate']
-          resources:
-            {{- toYaml .Values.database.migrations.resources | nindent 12 }}
-        {{- end }}
-        {{- with .Values.extraInitContainers }}
-          {{- toYaml . | nindent 8 }}
-        {{- end }}
+      automountServiceAccountToken: {{ $srv.serviceAccount.automountServiceAccountToken }}
+      {{- with $srv.priorityClassName }}
+      priorityClassName: {{ . }}
       {{- end }}
-      containers:
-        - name: {{ .Chart.Name }}
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
-          image: "{{ .Values.server.image.repository }}:{{ .Values.server.image.tag | default .Chart.AppVersion }}"
-          imagePullPolicy: {{ .Values.server.image.pullPolicy }}
-          args: []
-          ports:
-
-            - name: http
-              containerPort: {{ (split ":" .Values.server.http.addr)._1 }}
-              protocol: TCP
-
-          env:
-
-            {{- with .Values.server.domain }}
-            - name: BUILDER_DOMAIN
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.environment }}
-            - name: BUILDER_ENVIRONMENT
-              value: {{ . | quote }}
-            {{- end }}
-            {{- if hasKey .Values.server.oidc "enabled" }}
-            - name: BUILDER_OIDC_ENABLED
-              value: {{ .Values.server.oidc.enabled | quote }}
-            {{- end }}
-            {{- with .Values.server.oidc.issuerUrl }}
-            - name: BUILDER_OIDC_ISSUER_URL
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.oidc.audience }}
-            - name: BUILDER_OIDC_AUDIENCE
-              value: {{ . | quote }}
-            {{- end }}
-            {{- if hasKey .Values.server.database "enabled" }}
-            - name: BUILDER_POSTGRES_ENABLED
-              value: {{ .Values.server.database.enabled | quote }}
-            {{- end }}
-            {{- with .Values.server.database.host }}
-            - name: BUILDER_POSTGRES_HOST
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.database.port }}
-            - name: BUILDER_POSTGRES_PORT
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.database.database }}
-            - name: BUILDER_POSTGRES_DATABASE
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.database.user }}
-            - name: BUILDER_POSTGRES_USER
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.database.password }}
-            - name: BUILDER_POSTGRES_PASSWORD
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.database.sslMode }}
-            - name: BUILDER_POSTGRES_SSL_MODE
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.server.database.tablePrefix }}
-            - name: BUILDER_POSTGRES_TABLE_PREFIX
-              value: {{ . | quote }}
-            {{- end }}
-
-          resources:
-            {{- toYaml .Values.resources | nindent 12 }}
-
-          {{- with .Values.extraVolumeMounts }}
-          volumeMounts:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-
-        {{- if .Values.sidecars }}
-        {{- include "common.tplvalues.render" ( dict "value" .Values.sidecars "context" $) | nindent 8 }}
-        {{- end }}
-
-      {{- with .Values.extraVolumes }}
-      volumes:
+      {{- with $srv.podSecurityContext }}
+      securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.nodeSelector }}
+      {{- with $srv.initContainers }}
+      initContainers:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: server
+          image: {{ include "builder.server.image" . | quote }}
+          imagePullPolicy: {{ $srv.image.imagePullPolicy | default .Values.global.image.imagePullPolicy }}
+          {{- with $srv.extraArgs }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $srv.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ $srv.containerPort }}
+              protocol: TCP
+          env:
+            - name: BUILDER_ADDR
+              value: {{ printf ":%v" $srv.containerPort | quote }}
+            - name: BUILDER_DOMAIN
+              value: {{ $domain | quote }}
+            - name: BUILDER_API_URL
+              value: {{ $srv.apiUrl | default (printf "https://%s/api/v1" $domain) | quote }}
+            - name: BUILDER_ENVIRONMENT
+              value: {{ $srv.environment | quote }}
+            - name: BUILDER_COOKIE_SECURE
+              value: {{ $srv.cookieSecure | quote }}
+            - name: BUILDER_OIDC_ISSUER
+              value: {{ $srv.oidc.issuer | default (printf "https://%s/dex" $domain) | quote }}
+            - name: BUILDER_OIDC_AUDIENCE
+              value: {{ $srv.oidc.audience | quote }}
+            - name: BUILDER_DEX_CLIENT_ID
+              value: {{ $srv.dex.clientId | quote }}
+            - name: BUILDER_DEX_CALLBACK_URL
+              value: {{ $srv.dex.callbackUrl | default (printf "https://%s/auth/dex/callback" $domain) | quote }}
+            - name: BUILDER_DEX_LOGIN_URL
+              value: {{ $srv.dex.loginUrl | default (printf "https://%s/login/dex" $domain) | quote }}
+            - name: BUILDER_POSTGRES_ENABLED
+              value: "true"
+            - name: BUILDER_POSTGRES_HOST
+              value: {{ $srv.database.host | quote }}
+            - name: BUILDER_POSTGRES_PORT
+              value: {{ $srv.database.port | quote }}
+            - name: BUILDER_POSTGRES_DATABASE
+              value: {{ $srv.database.database | quote }}
+            - name: BUILDER_POSTGRES_USER
+              value: {{ $srv.database.user | quote }}
+            - name: BUILDER_POSTGRES_SSL_MODE
+              value: {{ $srv.database.sslMode | quote }}
+            {{- with $srv.azureBlob }}
+            - name: BUILDER_AZURE_BLOB_ACCOUNT_NAME
+              value: {{ .accountName | quote }}
+            - name: BUILDER_AZURE_BLOB_CREDENTIALS_ACCOUNT
+              value: {{ .accountName | quote }}
+            - name: BUILDER_AZURE_BLOB_CONTAINER_NAME
+              value: {{ .containerName | quote }}
+            - name: BUILDER_AZURE_BLOB_ENDPOINT
+              value: {{ .endpoint | default (printf "https://%s.blob.core.windows.net" .accountName) | quote }}
+            {{- end }}
+            {{- with $srv.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if or $srv.existingSecret $srv.envFrom (include "builder.hasInlineSecrets" .) }}
+          envFrom:
+            {{- if include "builder.hasInlineSecrets" . }}
+            - secretRef:
+                name: {{ include "builder.secretName" . }}
+            {{- end }}
+            {{- with $srv.existingSecret }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+            {{- with $srv.envFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
+          {{- with $srv.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $srv.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $srv.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $srv.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- with $srv.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- with $srv.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with $srv.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- with $srv.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
+      {{- with $srv.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $srv.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- range . }}
+        - {{ toYaml (omit . "labelSelector") | nindent 10 | trim }}
+          labelSelector:
+            {{- if .labelSelector }}
+            {{- toYaml .labelSelector | nindent 12 }}
+            {{- else }}
+            matchLabels:
+              {{- include "builder.selectorLabels" $ | nindent 14 }}
+            {{- end }}
+        {{- end }}
       {{- end }}

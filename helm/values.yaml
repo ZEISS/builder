@@ -1,75 +1,47 @@
-# Default values
+# Default values for builder.
 
-# -- Provide a name in place of `zones-operator`
-nameOverride:
+# -- Provide a name in place of `builder`
+nameOverride: ""
 # -- String to fully override `"builder.fullname"`
 fullnameOverride: ""
-# -- Override the Kubernetes version, which is used to evaluate certain manifests
-kubeVersionOverride: ""
 
 ## Globally shared configuration
 global:
-  # -- Common labels for the all resources
-  additionalLabels:
-    {}
-    # app: zones
+  # -- Common labels for all resources
+  additionalLabels: {}
 
   # Default image used by all components
   image:
-    # -- If defined, a repository applied to all builder deployments
+    # -- Repository applied to all builder deployments
     repository: ghcr.io/zeiss/builder/server
-    # -- Overrides the global builder image tag whose default is the chart appVersion
+    # -- Image tag, defaults to the chart appVersion
     tag: ""
-    # -- If defined, a imagePullPolicy applied to all zones deployments
+    # -- Image pull policy applied to all builder deployments
     imagePullPolicy: IfNotPresent
 
   # -- Secrets with credentials to pull images from a private registry
   imagePullSecrets: []
 
-  # -- Labels for the all deployed pods
+  # -- Labels for all deployed pods
   podLabels: {}
 
-  # -- Annotations for the all deployed pods
+  # -- Annotations for all deployed pods
   podAnnotations: {}
-
-  # -- Toggle and define pod-level security context.
-  # @default -- `{}` (See [values.yaml])
-  securityContext: {}
-  #  runAsUser: 999
-  #  runAsGroup: 999
-  #  fsGroup: 999
-
-  # -- Mapping between IP and hostnames that will be injected as entries in the pod's hosts files
-  hostAliases: []
-  # - ip: 10.20.30.40
-  #   hostnames:
-  #   - git.myhostname
-
-  networkPolicy:
-    # -- Create NetworkPolicy objects for all components
-    create: false
-    # -- Default deny all ingress traffic
-    defaultDenyIngress: false
-
 
 ## Server
 server:
-  # -- server name
-  name: server
-
-  # -- The number of zones controller pods to run.
-  # Additional replicas will cause sharding of managed clusters across number of replicas.
+  # -- Number of server replicas (ignored when autoscaling is enabled).
+  # Sessions are stored in PostgreSQL, so multiple replicas are supported.
   replicas: 1
 
-  ## zones controller image
   image:
-    # -- Repository to use for the zones controller
+    # -- Repository for the server image
     # @default -- `""` (defaults to global.image.repository)
     repository: ""
-    # -- Tag to use for the zones controller
-    # @default -- `""` (defaults to global.image.tag)
+    # -- Tag for the server image
+    # @default -- `""` (defaults to global.image.tag, then chart appVersion)
     tag: ""
-    # -- Image pull policy for the zones controller
+    # -- Image pull policy for the server image
     # @default -- `""` (defaults to global.image.imagePullPolicy)
     imagePullPolicy: ""
 
@@ -77,205 +49,200 @@ server:
   # @default -- `[]` (defaults to global.imagePullSecrets)
   imagePullSecrets: []
 
-  # -- Additional command line arguments to pass to zones controller
+  # -- Additional command line arguments
   extraArgs: []
 
-  # -- Environment variables to pass to zones controller
+  # -- Additional environment variables
   env: []
 
-  # -- envFrom to pass to zones controller
-  # @default -- `[]` (See [values.yaml])
+  # -- Additional envFrom sources
   envFrom: []
-  # - configMapRef:
-  #     name: config-map-name
   # - secretRef:
   #     name: secret-name
 
-  # -- Annotations to be added to zones controller pods
+  # -- Name of an existing Secret loaded via `envFrom`. Use it for sensitive values:
+  # `BUILDER_POSTGRES_PASSWORD`, `BUILDER_AZURE_BLOB_CREDENTIALS_KEY`, `BUILDER_DEX_CLIENT_SECRET`.
+  existingSecret: ""
+
+  # -- Annotations for the Deployment
+  annotations: {}
+
+  # -- Annotations to be added to server pods
   podAnnotations: {}
 
-  # -- Labels to be added to zones controller pods
+  # -- Labels to be added to server pods
   podLabels: {}
 
-  # -- Additional volumes to the zones controller pod
+  # -- Additional volumes
   volumes: []
 
-  # -- [Node selector]
+  # -- Additional volume mounts
+  volumeMounts: []
+
+  # -- Additional init containers
+  initContainers: []
+
+  # -- Node selector
   nodeSelector: {}
 
-  # -- [Tolerations] for use with node taints
+  # -- Tolerations for use with node taints
   tolerations: []
 
-  # -- Assign custom [affinity] rules to the deployment
+  # -- Affinity rules
   affinity: {}
 
-  # -- zones controller listening port
-  containerPort: 3000
-
-  # -- auto scaling
-  autoscaling:
-    # -- Enable auto scaling for the zones controller
-    enabled: false
-    # -- Minimum number of replicas for the zones controller
-    minReplicas: 1
-    # -- Maximum number of replicas for the zones controller
-    maxReplicas: 10
-    # -- Target CPU utilization percentage for the zones controller
-    targetCPUUtilizationPercentage: 80
-    # -- Target memory utilization percentage for the zones controller
-    targetMemoryUtilizationPercentage: 80
-
-
-  # -- Metrics listening port
-  metricsPort: 8080
-
-  # Rediness probe for zones controller
-  ## Ref: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-probes/
-  readinessProbe:
-    # -- Minimum consecutive failures for the [probe] to be considered failed after having succeeded
-    failureThreshold: 3
-    # -- Number of seconds after the container has started before [probe] is initiated
-    initialDelaySeconds: 10
-    # -- How often (in seconds) to perform the [probe]
-    periodSeconds: 10
-    # -- Minimum consecutive successes for the [probe] to be considered successful after having failed
-    successThreshold: 1
-    # -- Number of seconds after which the [probe] times out
-    timeoutSeconds: 1
-
-  # -- Assign custom [TopologySpreadConstraints] rules to the zones controller
-  ## Ref: https://kubernetes.io/docs/concepts/workloads/pods/pod-topology-spread-constraints/
-  ## If labelSelector is left out, it will default to the labelSelector configuration of the deployment
+  # -- Topology spread constraints. If labelSelector is omitted the selector labels are used.
   topologySpreadConstraints: []
-  # - maxSkew: 1
-  #   topologyKey: topology.kubernetes.io/zone
-  #   whenUnsatisfiable: DoNotSchedule
 
-  # -- Priority class for the zones controller pods
+  # -- Priority class for the server pods
   priorityClassName: ""
 
-  # -- Resource limits and requests for the zones controller pods
+  # -- Port the server listens on (sets `BUILDER_ADDR`)
+  containerPort: 3000
+
+  autoscaling:
+    # -- Enable the HorizontalPodAutoscaler
+    enabled: false
+    # -- Minimum number of replicas
+    minReplicas: 1
+    # -- Maximum number of replicas
+    maxReplicas: 5
+    # -- Target CPU utilization percentage
+    targetCPUUtilizationPercentage: 80
+    # -- Target memory utilization percentage
+    targetMemoryUtilizationPercentage: ""
+
+  podDisruptionBudget:
+    # -- Create a PodDisruptionBudget
+    enabled: false
+    # -- Minimum available pods
+    minAvailable: 1
+
+  # -- Startup probe
+  startupProbe:
+    httpGet:
+      path: /startupz
+      port: http
+    periodSeconds: 5
+    failureThreshold: 30
+
+  # -- Liveness probe
+  livenessProbe:
+    httpGet:
+      path: /livez
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+  # -- Readiness probe
+  readinessProbe:
+    httpGet:
+      path: /readyz
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+  # -- Resource limits and requests
   resources:
     limits:
-      cpu: 500m
-      memory: 128Mi
+      memory: 256Mi
     requests:
-      cpu: 10m
-      memory: 64Mi
+      cpu: 50m
+      memory: 128Mi
 
-  # -- Pod security context for the zones controller pods
+  # -- Pod security context
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+
+  # -- Container security context
   securityContext:
-    # -- Run the zones controller as a non-root user
     allowPrivilegeEscalation: false
-    # -- Drop capabilities for the zones controller
+    readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL
 
-  # -- Service definition for the zones controller
   service:
     # -- Service type
     type: ClusterIP
     # -- Service port
     port: 80
-
-  # -- Annotations for the zones controller pods
-  serviceAccount:
-    # -- Create a service account for the zones controller
-    create: true
-    # -- Service account name
-    name: builder
-    # -- Annotations applied to created service account
+    # -- Service annotations
     annotations: {}
-    # -- Labels applied to created service account
+
+  serviceAccount:
+    # -- Create a service account
+    create: true
+    # -- Service account name (defaults to the fullname)
+    name: ""
+    # -- Annotations applied to the service account (e.g. `azure.workload.identity/client-id`)
+    annotations: {}
+    # -- Labels applied to the service account
     labels: {}
-    # -- Automount API credentials for the Service Account
-    automountServiceAccountToken: true
+    # -- Automount API credentials for the service account
+    automountServiceAccountToken: false
 
-  # -- Init containers to add to the zones controller pod
-  initContainers:
-    - name: k8s-wait-for
-      repository: groundnuty/k8s-wait-for
-      tag: "v2.0"
-      pullPolicy: IfNotPresent
-
-  # -- Domain for the builder service
-  # -- ENV: BUILDER_DOMAIN
+  # -- Base domain: API and login on `<domain>`, sites on `<site>.<domain>`.
+  # ENV: BUILDER_DOMAIN
   domain: builder.internal
 
-  # -- Environment for the builder service
-  # -- ENV: BUILDER_ENVIRONMENT
-  environment: development
+  # -- Public API URL. ENV: BUILDER_API_URL
+  # @default -- `https://<domain>/api/v1`
+  apiUrl: ""
 
-  # -- OIDC configuration
-  # -- ENV: BUILDER_OIDC_ENABLED
+  # -- Environment name. ENV: BUILDER_ENVIRONMENT
+  environment: production
+
+  # -- Mark session cookies as `Secure` (requires HTTPS). ENV: BUILDER_COOKIE_SECURE
+  cookieSecure: true
+
   oidc:
-    # -- OIDC configuration
-    # -- ENV: BUILDER_OIDC_ENABLED
-    enabled: true
-    # -- Issuer URL
-    # -- ENV: BUILDER_OIDC_ISSUER_URL
-    issuerUrl:
-    # -- Audience
-    # -- ENV: BUILDER_OIDC_AUDIENCE
+    # -- OIDC issuer URL (Dex). ENV: BUILDER_OIDC_ISSUER
+    # @default -- `https://<domain>/dex`
+    issuer: ""
+    # -- Expected token audience for API calls. ENV: BUILDER_OIDC_AUDIENCE
     audience: builder-cli
 
-  # -- Database connection details
+  dex:
+    # -- Client ID used for the browser login. ENV: BUILDER_DEX_CLIENT_ID
+    clientId: builder-app
+    # -- Client secret (prefer `existingSecret`). ENV: BUILDER_DEX_CLIENT_SECRET
+    clientSecret: ""
+    # -- OAuth callback URL. ENV: BUILDER_DEX_CALLBACK_URL
+    # @default -- `https://<domain>/auth/dex/callback`
+    callbackUrl: ""
+    # -- Login URL for unauthenticated site requests. ENV: BUILDER_DEX_LOGIN_URL
+    # @default -- `https://<domain>/login/dex`
+    loginUrl: ""
+
   database:
-    # -- Database connection URI
-    # -- ENV: BUILDER_POSTGRES_ENABLED
-    enabled: true
-    # -- Run database migrations
-    # -- ENV:
-    migrations: true
-    # -- Database host
-    # -- ENV: BUILDER_POSTGRES_HOST
+    # -- Database host. ENV: BUILDER_POSTGRES_HOST
     host: localhost
-    # -- Port for database connection
-    # -- ENV: BUILDER_POSTGRES_PORT
+    # -- Database port. ENV: BUILDER_POSTGRES_PORT
     port: 5432
-    # -- Database name
-    # -- ENV: BUILDER_POSTGRES_DATABASE
-    database: default
-    # -- Database user
-    # -- ENV: BUILDER_POSTGRES_USER
-    user: postgres
-    # -- Database password
-    # -- ENV: BUILDER_POSTGRES_PASSWORD
-    password: password
-    # -- SSL mode for database connection
-    # -- ENV: BUILDER_POSTGRES_SSL_MODE
-    sslMode: disable
-    # -- Table prefix for database tables
-    # -- ENV: BUILDER_POSTGRES_TABLE_PREFIX
-    tablePrefix: builder_
+    # -- Database name. ENV: BUILDER_POSTGRES_DATABASE
+    database: builder
+    # -- Database user. ENV: BUILDER_POSTGRES_USER
+    user: builder
+    # -- Database password (prefer `existingSecret`). ENV: BUILDER_POSTGRES_PASSWORD
+    password: ""
+    # -- SSL mode. ENV: BUILDER_POSTGRES_SSL_MODE
+    sslMode: require
 
-  # -- HTTP server configuration
-  http:
-    # -- Enable HTTP server
-    enabled: true
-    # -- HTTP server address
-    addr: 0.0.0.0:8080
-    # -- TLS configuration
-    tls:
-      # -- Enable TLS
-      enabled: false
-      # -- TLS certificate
-      cert:
-      # -- TLS key
-      key:
-    # -- Upstream timeout
-    upstreamTimeout:
-    # -- CORS allowed origins
-    corsAllowedOrigins: ["*"]
-    # -- CORS allowed headers
-    corsAllowedHeaders: ["*"]
-
-  # -- Migrate configuration
-  migrate:
-    # --
-    podLabels: {}
-    # --
-    annotations: {}
-    # --
-    image: ""
+  azureBlob:
+    # -- Storage account name. ENV: BUILDER_AZURE_BLOB_ACCOUNT_NAME, BUILDER_AZURE_BLOB_CREDENTIALS_ACCOUNT
+    accountName: ""
+    # -- Container name. ENV: BUILDER_AZURE_BLOB_CONTAINER_NAME
+    containerName: sites
+    # -- Blob endpoint. ENV: BUILDER_AZURE_BLOB_ENDPOINT
+    # @default -- `https://<accountName>.blob.core.windows.net`
+    endpoint: ""
+    # -- Account key (prefer `existingSecret`). ENV: BUILDER_AZURE_BLOB_CREDENTIALS_KEY
+    accountKey: ""
