@@ -59,7 +59,7 @@ require (
 	github.com/sahilm/fuzzy v0.1.3
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
-	github.com/zeebo/xxh3 v1.1.0
+	github.com/zeebo/xxh3 v1.2.0
 	github.com/zeiss/fiber-authz/v3 v3.0.0-beta.7.0.20261118114000-83cc32d1316b
 	github.com/zeiss/fiber-discovery v0.0.0-20261104212650-dbcbe4218658
 	github.com/zeiss/fiber-goth/v3 v3.0.11
