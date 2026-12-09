@@ -18,6 +18,8 @@ type Flags struct {
 	OIDCIssuer string `envconfig:"BUILDER_OIDC_ISSUER" default:""`
 	// OIDCAudience is the OIDC audience.
 	OIDCAudience string `envconfig:"BUILDER_OIDC_AUDIENCE" default:""`
+	// CookieSecure sets the Secure attribute on session cookies (requires HTTPS).
+	CookieSecure bool `envconfig:"BUILDER_COOKIE_SECURE" default:"false"`
 	// DexFlags contains the flags for the Dex authentication provider.
 	DexFlags DexFlags
 	// PostgresFlags contains the flags for the PostgreSQL database.

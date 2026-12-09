@@ -102,3 +102,38 @@ Create the name of the service account to use
 {{- default "default" .Values.server.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Common labels including global additional labels
+*/}}
+{{- define "builder.commonLabels" -}}
+{{ include "builder.labels" . }}
+{{- with .Values.global.additionalLabels }}
+{{ toYaml . }}
+{{- end }}
+{{- end }}
+
+{{/*
+Server image reference
+*/}}
+{{- define "builder.server.image" -}}
+{{- $repo := .Values.server.image.repository | default .Values.global.image.repository -}}
+{{- $tag := .Values.server.image.tag | default (include "builder.defaultTag" .) -}}
+{{- printf "%s:%s" $repo $tag -}}
+{{- end }}
+
+{{/*
+Name of the chart-managed secret for inline sensitive values
+*/}}
+{{- define "builder.secretName" -}}
+{{- printf "%s-env" (include "builder.fullname" .) -}}
+{{- end }}
+
+{{/*
+Whether any inline sensitive value is set
+*/}}
+{{- define "builder.hasInlineSecrets" -}}
+{{- if or .Values.server.database.password .Values.server.azureBlob.accountKey .Values.server.dex.clientSecret -}}
+true
+{{- end -}}
+{{- end }}
