@@ -3,10 +3,8 @@ package plugins
 import (
 	"fmt"
 
-	"github.com/zeiss/builder/internal/config"
-	v1 "github.com/zeiss/builder/pkg/plugins/v1"
-
 	"github.com/spf13/cobra"
+	"github.com/zeiss/builder/internal/config"
 )
 
 var List = &cobra.Command{
@@ -21,13 +19,11 @@ func runList(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 
-	plugins, err := v1.Discover(path, v1.DefaultPluginPrefix)
-	if err != nil {
-		return err
-	}
+	manager := NewManager(path)
 
+	plugins := manager.List()
 	for _, plugin := range plugins {
-		fmt.Println(plugin)
+		fmt.Println(plugin.name)
 	}
 
 	return nil
