@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Version is the version of the plugin
+// Version is the version of the plugin.
 const Version = "1.0.0"
 
 type flags struct {
