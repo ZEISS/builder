@@ -39,6 +39,7 @@ brew upgrade zeiss/builder-tap/sparkles
 
 * 🏛️ Static site hosting
 * 🧭 Spec-driven building
+* 📦 Plugin support
 * ...
 
 ## 🗺️ Discovery 
