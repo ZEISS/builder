@@ -41,6 +41,7 @@ brew upgrade zeiss/builder-tap/sparkles
 You can customize Builder in the `.builder.yml` configuration file.
 
 * 🖼️ [Sites](customization/sites)
+* 📦 [Plugins](customization/plugins)
 
 ## 📀 Helm Charts
 
