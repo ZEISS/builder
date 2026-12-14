@@ -27,20 +27,20 @@ var DefaultConfig = NewConfig()
 
 const appName = "sparkles"
 
-// DefaultDataDir is the default data directory for the application.
-const DefaultDataDir = "sparkles.db"
-
-// DefaultClientID is the default client ID using the PKCE flow.
-const DefaultClientID = "builder-cli"
-
-// DefaultSpecFileName is the default spec file name.
-const DefaultSpecFileName = ".builder.yml"
-
-// DefaultPath is the default path to store workspace data.
-const DefaultPath = ".sparkles"
-
-// UnknownCwd is the unknown current working directory.
-const UnknownCwd = ""
+const (
+	// DefaultDataDir is the default data directory for the application.
+	DefaultDataDir = "sparkles.db"
+	// DefaultPluginDir is the default plugin directory.
+	DefaultPluginDir = "plugins"
+	// DefaultClientID is the default client ID using the PKCE flow.
+	DefaultClientID = "builder-cli"
+	// DefaultSpecFileName is the default spec file name.
+	DefaultSpecFileName = ".builder.yml"
+	// DefaultPath is the default path to store workspace data.
+	DefaultPath = ".sparkles"
+	// UnknownCwd is the unknown current working directory.
+	UnknownCwd = ""
+)
 
 // Flags contains the command line flags.
 type Flags struct {
@@ -165,6 +165,18 @@ func DataDir() (string, error) {
 	dataDir := filepath.Clean(filepath.Join(path, DefaultDataDir))
 
 	return dataDir, nil
+}
+
+// PluginDir returns the path to the plugin directory.
+func PluginDir() (string, error) {
+	path, err := AppDirPath()
+	if err != nil {
+		return "", err
+	}
+
+	pluginDir := filepath.Clean(filepath.Join(path, DefaultPluginDir))
+
+	return pluginDir, nil
 }
 
 // HomeDir returns the home directory.

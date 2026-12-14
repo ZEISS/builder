@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/zeiss/builder/cmd/plugins"
 	"github.com/zeiss/builder/cmd/sites"
 	"github.com/zeiss/builder/internal/config"
 	"github.com/zeiss/builder/internal/models"
@@ -26,6 +27,7 @@ func init() {
 	RootCmd.AddCommand(InitCmd)
 	RootCmd.AddCommand(ResetCmd)
 	RootCmd.AddCommand(CheckCmd)
+	RootCmd.AddCommand(plugins.PluginsCmd)
 	RootCmd.AddCommand(sites.SitesCmd)
 	RootCmd.AddCommand(AccountCmd)
 

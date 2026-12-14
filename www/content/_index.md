@@ -1,10 +1,10 @@
 ---
 description: "Builder is a tool that implements the builder specification. It is the specification to build and deploy software projects with agents. It focuses on speed and simplicity."
 cascade:
-  - _target:
+  - target:
       kind: page
     type: docs
-  - _target:
+  - target:
       kind: section
     type: docs
 ---
@@ -41,6 +41,7 @@ brew upgrade zeiss/builder-tap/sparkles
 You can customize Builder in the `.builder.yml` configuration file.
 
 * 🖼️ [Sites](customization/sites)
+* 📦 [Plugins](customization/plugins)
 
 ## 📀 Helm Charts
 

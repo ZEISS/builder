@@ -199,6 +199,7 @@ func (s *WebSrv) Start(ctx context.Context, ready server.ReadyFunc, run server.R
 			Adapter:        ga,
 			Secret:         goth.GenerateKey(),
 			CookieHTTPOnly: true,
+			CookieSecure:   s.cfg.Flags.CookieSecure,
 			LoginURL:       s.cfg.Flags.DexFlags.LoginURL,
 			CookieDomain:   s.cfg.Flags.Domain,
 		}

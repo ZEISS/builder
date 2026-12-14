@@ -1,116 +1,248 @@
-replicaCount: 1
+# Default values for builder.
 
-image:
-  repository: ghcr.io/zeiss/builder/builder
-  pullPolicy: Always
-  tag: ""
-
-imagePullSecrets: []
+# -- Provide a name in place of `builder`
 nameOverride: ""
+# -- String to fully override `"builder.fullname"`
 fullnameOverride: ""
 
-serviceAccount:
-  # Specifies whether a service account should be created
-  create: true
-  # Annotations to add to the service account
+## Globally shared configuration
+global:
+  # -- Common labels for all resources
+  additionalLabels: {}
+
+  # Default image used by all components
+  image:
+    # -- Repository applied to all builder deployments
+    repository: ghcr.io/zeiss/builder/server
+    # -- Image tag, defaults to the chart appVersion
+    tag: ""
+    # -- Image pull policy applied to all builder deployments
+    imagePullPolicy: IfNotPresent
+
+  # -- Secrets with credentials to pull images from a private registry
+  imagePullSecrets: []
+
+  # -- Labels for all deployed pods
+  podLabels: {}
+
+  # -- Annotations for all deployed pods
+  podAnnotations: {}
+
+## Server
+server:
+  # -- Number of server replicas (ignored when autoscaling is enabled).
+  # Sessions are stored in PostgreSQL, so multiple replicas are supported.
+  replicas: 1
+
+  image:
+    # -- Repository for the server image
+    # @default -- `""` (defaults to global.image.repository)
+    repository: ""
+    # -- Tag for the server image
+    # @default -- `""` (defaults to global.image.tag, then chart appVersion)
+    tag: ""
+    # -- Image pull policy for the server image
+    # @default -- `""` (defaults to global.image.imagePullPolicy)
+    imagePullPolicy: ""
+
+  # -- Secrets with credentials to pull images from a private registry
+  # @default -- `[]` (defaults to global.imagePullSecrets)
+  imagePullSecrets: []
+
+  # -- Additional command line arguments
+  extraArgs: []
+
+  # -- Additional environment variables
+  env: []
+
+  # -- Additional envFrom sources
+  envFrom: []
+  # - secretRef:
+  #     name: secret-name
+
+  # -- Name of an existing Secret loaded via `envFrom`. Use it for sensitive values:
+  # `BUILDER_POSTGRES_PASSWORD`, `BUILDER_AZURE_BLOB_CREDENTIALS_KEY`, `BUILDER_DEX_CLIENT_SECRET`.
+  existingSecret: ""
+
+  # -- Annotations for the Deployment
   annotations: {}
-  # The name of the service account to use.
-  # If not set and create is true, a name is generated using the fullname template
-  name: ""
 
-annotations: {}
+  # -- Annotations to be added to server pods
+  podAnnotations: {}
 
-podAnnotations: {}
+  # -- Labels to be added to server pods
+  podLabels: {}
 
-extraEnvVars: []
-extraVolumes: []
-extraVolumeMounts: []
-extraInitContainers: []
+  # -- Additional volumes
+  volumes: []
 
-podSecurityContext:
-  {}
-  # fsGroup: 2000
+  # -- Additional volume mounts
+  volumeMounts: []
 
-securityContext:
-  runAsNonRoot: true
-  runAsUser: 1000
-  # capabilities:
-  #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
+  # -- Additional init containers
+  initContainers: []
 
-initContainer:
-  repository: groundnuty/k8s-wait-for
-  tag: "v2.0"
-  pullPolicy: IfNotPresent
+  # -- Node selector
+  nodeSelector: {}
 
-## Configure extra options for builder containers' liveness, readiness and startup probes
-## ref: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-probes
+  # -- Tolerations for use with node taints
+  tolerations: []
 
-service:
-  annotations: {}
-  type: ClusterIP
-  port: 8080
+  # -- Affinity rules
+  affinity: {}
 
-database:
-  prefix: builder_
-  uri:
-  uriSecret:
-  maxCacheSize:
-  maxOpenConns:
-  maxIdleConns:
-  connMaxIdleTime:
-  connMaxLifetime:
-  applyMigrations: true
-  waitForMigrations: true
-  migrations:
-    resources: {}
-    image:
-      repository: groundnuty/k8s-wait-for
-      pullPolicy: Always
-      tag: "v2.0"
+  # -- Topology spread constraints. If labelSelector is omitted the selector labels are used.
+  topologySpreadConstraints: []
 
-http:
-  enabled: true
-  addr: 0.0.0.0:8080
-  tls:
+  # -- Priority class for the server pods
+  priorityClassName: ""
+
+  # -- Port the server listens on (sets `BUILDER_ADDR`)
+  containerPort: 3000
+
+  autoscaling:
+    # -- Enable the HorizontalPodAutoscaler
     enabled: false
-    cert:
-    key:
-  upstreamTimeout:
-  corsAllowedOrigins: ["*"]
-  corsAllowedHeaders: ["*"]
+    # -- Minimum number of replicas
+    minReplicas: 1
+    # -- Maximum number of replicas
+    maxReplicas: 5
+    # -- Target CPU utilization percentage
+    targetCPUUtilizationPercentage: 80
+    # -- Target memory utilization percentage
+    targetMemoryUtilizationPercentage: ""
 
-nodeSelector: {}
+  podDisruptionBudget:
+    # -- Create a PodDisruptionBudget
+    enabled: false
+    # -- Minimum available pods
+    minAvailable: 1
 
-tolerations: []
+  # -- Startup probe
+  startupProbe:
+    httpGet:
+      path: /startupz
+      port: http
+    periodSeconds: 5
+    failureThreshold: 30
 
-affinity: {}
+  # -- Liveness probe
+  livenessProbe:
+    httpGet:
+      path: /livez
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
 
-resources: {}
+  # -- Readiness probe
+  readinessProbe:
+    httpGet:
+      path: /readyz
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
 
-autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 100
-  targetCPUUtilizationPercentage: 80
-  targetMemoryUtilizationPercentage: 80
+  # -- Resource limits and requests
+  resources:
+    limits:
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 128Mi
 
-# @param sidecars Add additional sidecar containers to the pods
-# Example:
-# sidecars:
-#   - name: your-image-name
-#     image: your-image
-#     imagePullPolicy: Always
-#     ports:
-#       - name: portname
-#         containerPort: 1234
-sidecars: []
-migrate:
-  sidecars: []
-  annotations:
-    helm.sh/hook: "post-install, post-upgrade, post-rollback, post-delete"
-    helm.sh/hook-weight: "-5"
-    helm.sh/hook-delete-policy: "before-hook-creation"
-  labels: {}
-  timeout:
+  # -- Pod security context
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+
+  # -- Container security context
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+
+  service:
+    # -- Service type
+    type: ClusterIP
+    # -- Service port
+    port: 80
+    # -- Service annotations
+    annotations: {}
+
+  serviceAccount:
+    # -- Create a service account
+    create: true
+    # -- Service account name (defaults to the fullname)
+    name: ""
+    # -- Annotations applied to the service account (e.g. `azure.workload.identity/client-id`)
+    annotations: {}
+    # -- Labels applied to the service account
+    labels: {}
+    # -- Automount API credentials for the service account
+    automountServiceAccountToken: false
+
+  # -- Base domain: API and login on `<domain>`, sites on `<site>.<domain>`.
+  # ENV: BUILDER_DOMAIN
+  domain: builder.internal
+
+  # -- Public API URL. ENV: BUILDER_API_URL
+  # @default -- `https://<domain>/api/v1`
+  apiUrl: ""
+
+  # -- Environment name. ENV: BUILDER_ENVIRONMENT
+  environment: production
+
+  # -- Mark session cookies as `Secure` (requires HTTPS). ENV: BUILDER_COOKIE_SECURE
+  cookieSecure: true
+
+  oidc:
+    # -- OIDC issuer URL (Dex). ENV: BUILDER_OIDC_ISSUER
+    # @default -- `https://<domain>/dex`
+    issuer: ""
+    # -- Expected token audience for API calls. ENV: BUILDER_OIDC_AUDIENCE
+    audience: builder-cli
+
+  dex:
+    # -- Client ID used for the browser login. ENV: BUILDER_DEX_CLIENT_ID
+    clientId: builder-app
+    # -- Client secret (prefer `existingSecret`). ENV: BUILDER_DEX_CLIENT_SECRET
+    clientSecret: ""
+    # -- OAuth callback URL. ENV: BUILDER_DEX_CALLBACK_URL
+    # @default -- `https://<domain>/auth/dex/callback`
+    callbackUrl: ""
+    # -- Login URL for unauthenticated site requests. ENV: BUILDER_DEX_LOGIN_URL
+    # @default -- `https://<domain>/login/dex`
+    loginUrl: ""
+
+  database:
+    # -- Database host. ENV: BUILDER_POSTGRES_HOST
+    host: localhost
+    # -- Database port. ENV: BUILDER_POSTGRES_PORT
+    port: 5432
+    # -- Database name. ENV: BUILDER_POSTGRES_DATABASE
+    database: builder
+    # -- Database user. ENV: BUILDER_POSTGRES_USER
+    user: builder
+    # -- Database password (prefer `existingSecret`). ENV: BUILDER_POSTGRES_PASSWORD
+    password: ""
+    # -- SSL mode. ENV: BUILDER_POSTGRES_SSL_MODE
+    sslMode: require
+
+  azureBlob:
+    # -- Storage account name. ENV: BUILDER_AZURE_BLOB_ACCOUNT_NAME, BUILDER_AZURE_BLOB_CREDENTIALS_ACCOUNT
+    accountName: ""
+    # -- Container name. ENV: BUILDER_AZURE_BLOB_CONTAINER_NAME
+    containerName: sites
+    # -- Blob endpoint. ENV: BUILDER_AZURE_BLOB_ENDPOINT
+    # @default -- `https://<accountName>.blob.core.windows.net`
+    endpoint: ""
+    # -- Account key (prefer `existingSecret`). ENV: BUILDER_AZURE_BLOB_CREDENTIALS_KEY
+    accountKey: ""
