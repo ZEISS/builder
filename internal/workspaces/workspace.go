@@ -210,6 +210,7 @@ func Setup(ctx context.Context, services services.Service, flags config.Flags, f
 		if err != nil {
 			return nil, fmt.Errorf("failed to get session: %w", err)
 		}
+
 		session = prevSession
 	}
 

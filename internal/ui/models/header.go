@@ -48,7 +48,7 @@ func (h *Header) Draw(
 
 	h.logo = logo.Render(
 		t.Logo.GradCanvas,
-		versions.VersionString,
+		versions.Version,
 		compact,
 		logo.Opts{
 			FieldColor:   t.Logo.FieldColor,

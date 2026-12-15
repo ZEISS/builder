@@ -4,6 +4,14 @@ import (
 	"github.com/google/uuid"
 )
 
+// PermissionMode represents the current permission mode.
+type PermissionMode int
+
+const (
+	// PermissionModeFreehand allows freehand permission requests.
+	PermissionModeFreehand PermissionMode = iota
+)
+
 // PermissionRequest represents a request for a permission.
 type PermissionRequest struct {
 	// ID is the unique identifier for the permission request.

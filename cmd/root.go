@@ -102,7 +102,7 @@ func runRootCmd(cmd *cobra.Command, args []string) error {
 
 func printExperimentalBanner() {
 	tw, _, _ := term.GetSize(os.Stdout.Fd())
-	body := experimental.Render(versions.VersionString, tw)
+	body := experimental.Render(versions.Version, tw)
 	if body == "" {
 		return
 	}
@@ -112,7 +112,7 @@ func printExperimentalBanner() {
 
 func printExitBanner(session *models.Session) {
 	tw, _, _ := term.GetSize(os.Stdout.Fd())
-	body := exitbanner.Render(session, versions.VersionString, tw)
+	body := exitbanner.Render(session, versions.Version, tw)
 	if body == "" {
 		return
 	}

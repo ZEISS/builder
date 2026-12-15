@@ -23,8 +23,3 @@ type CustomCommand struct {
 	// Arguments is a list of arguments for the command
 	Arguments []Argument
 }
-
-type commandSource struct {
-	path   string
-	prefix string
-}

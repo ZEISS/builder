@@ -31,7 +31,7 @@ func main() {
 	err = fang.Execute(
 		context.Background(),
 		cmd.RootCmd,
-		fang.WithVersion(versions.VersionString),
+		fang.WithVersion(versions.String),
 	)
 	if err != nil {
 		os.Exit(1)

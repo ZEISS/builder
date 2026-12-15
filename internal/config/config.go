@@ -3,6 +3,8 @@ package config
 import (
 	"cmp"
 	"context"
+	"embed"
+	_ "embed"
 	"net/url"
 	"os"
 	"os/user"
@@ -15,9 +17,13 @@ import (
 	"github.com/zeiss/builder/pkg/utils"
 
 	discovery "github.com/zeiss/fiber-discovery"
+	"github.com/zeiss/pkg/conv"
 	"github.com/zeiss/pkg/dbx"
 	"github.com/zeiss/pkg/utilx"
 )
+
+//go:embed prompt.md
+var Files embed.FS
 
 // DefaultFlags holds the default command line flags.
 var DefaultFlags = NewFlags()
@@ -236,4 +242,14 @@ func SetupServices(ctx context.Context, path string) (services.Service, error) {
 	srv := services.NewService(store)
 
 	return srv, nil
+}
+
+// DefaultPrompt returns the default prompt string.
+func DefaultPrompt() (string, error) {
+	prompt, err := Files.ReadFile("prompt.md")
+	if err != nil {
+		return "", err
+	}
+
+	return conv.String(prompt), nil
 }

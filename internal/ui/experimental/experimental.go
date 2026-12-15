@@ -43,7 +43,7 @@ func logoSection() string {
 
 	sparklesLogo := logo.Render(
 		t.Logo.GradCanvas,
-		versions.VersionString,
+		versions.Version,
 		true,
 		logo.Opts{
 			FieldColor:   t.Logo.FieldColor,

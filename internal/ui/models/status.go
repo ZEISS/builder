@@ -3,6 +3,7 @@ package models
 import (
 	"strings"
 
+	"github.com/zeiss/builder/internal/permissions"
 	"github.com/zeiss/builder/internal/ui/defaults"
 	"github.com/zeiss/builder/internal/ui/status"
 
@@ -23,6 +24,9 @@ type Status struct {
 	help     help.Model
 	helpKm   help.KeyMap
 	msg      status.InfoMsg
+
+	// mode is the current permission mode.
+	mode permissions.PermissionMode
 }
 
 // NewStatus creates a new status bar and help model.
@@ -51,6 +55,11 @@ func (s *Status) SetWidth(width int) {
 	helpStyle := s.ui.Styles.Status.Help
 	horizontalPadding := helpStyle.GetPaddingLeft() + helpStyle.GetPaddingRight()
 	s.help.SetWidth(width - horizontalPadding)
+}
+
+// SetMode sets the current permission mode.
+func (s *Status) SetMode(mode permissions.PermissionMode) {
+	s.mode = mode
 }
 
 // ShowingAll returns whether the full help view is shown.
@@ -119,4 +128,20 @@ func (s *Status) Draw(scr uv.Screen, area uv.Rectangle) {
 
 	info := msgStyle.Render(msg)
 	uv.NewStyledString(strings.Repeat(" ", indInset)+ind+info).Draw(scr, area)
+}
+
+// renderBadge renders a mode badge. Where the badge opens the mode menu it
+// leads with a caret that points down, and up at the menu while it is open.
+func (s *Status) renderBadge(badge lipgloss.Style) string {
+	switch {
+	default:
+		return badge.SetString("▼", badge.Value()).String()
+	}
+}
+
+// modeBadge renders the badge for the current mode. The default coding mode
+// has none, unless the badge opens the mode menu.
+func (s *Status) modeBadge() string {
+	t := s.ui.Styles
+	return s.renderBadge(t.Status.ModeBadgeFreehand)
 }
