@@ -2,7 +2,8 @@ package files
 
 import (
 	"context"
-	"path/filepath"
+	"path"
+	"strings"
 
 	"github.com/zeiss/builder/internal/models"
 	"github.com/zeiss/builder/pkg/sbac"
@@ -25,7 +26,8 @@ func New(storage fiber.Storage) *Files {
 
 // UploadFile uploads a file to the filesystem.
 func (f *Files) UploadFile(ctx context.Context, site *sbac.Site, file *models.File) error {
-	key := filepath.Join(site.Name, filepath.ToSlash(file.Name))
+	name := path.Join("/", strings.ReplaceAll(file.Name, `\`, "/"))
+	key := path.Join(site.Name, name)
 
 	err := f.storage.SetWithContext(ctx, key, file.Data, 0)
 	if err != nil {
