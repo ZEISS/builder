@@ -30,6 +30,7 @@ func TestUploadFile(t *testing.T) {
 		{"Windows root", `\index.html`, "test-site/index.html"},
 		{"Unix root", "/index.html", "test-site/index.html"},
 		{"relative", "index.html", "test-site/index.html"},
+		{"parent traversal stays within site", "../../other-site/index.html", "test-site/other-site/index.html"},
 		{"Windows nested", `docs\guide\index.html`, "test-site/docs/guide/index.html"},
 		{"Unix nested", "docs/guide/index.html", "test-site/docs/guide/index.html"},
 	} {
