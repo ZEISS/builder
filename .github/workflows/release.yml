@@ -70,4 +70,4 @@ jobs:
       contents: write
       packages: write
     steps:
-      - uses: ./.github/actions/docs.yml
+      - uses: ./.github/workflows/docs.yml

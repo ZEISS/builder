@@ -83,13 +83,11 @@ permalinks:
     blog: /blog/:slug
 
 outputs:
-  home: [html, llms, markdown]
+  home: [html, llms]
   section:
     - html
-    - markdown
   page:
     - html
-    - markdown
   taxonomy:
     - html
   term:
