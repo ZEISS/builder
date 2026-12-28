@@ -66,6 +66,8 @@ spec:
           env:
             - name: BUILDER_ADDR
               value: {{ printf ":%v" $srv.containerPort | quote }}
+            - name: BUILDER_AUTH_ENABLED
+              value: {{ $srv.auth.enabled | quote }}
             - name: BUILDER_DOMAIN
               value: {{ $domain | quote }}
             - name: BUILDER_API_URL

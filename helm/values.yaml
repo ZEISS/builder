@@ -203,6 +203,10 @@ server:
   # -- Mark session cookies as `Secure` (requires HTTPS). ENV: BUILDER_COOKIE_SECURE
   cookieSecure: true
 
+  auth:
+    # -- Authentication enabled. ENV: BUILDER_AUTH_ENABLED
+    enabled: true
+
   oidc:
     # -- OIDC issuer URL (Dex). ENV: BUILDER_OIDC_ISSUER
     # @default -- `https://<domain>/dex`

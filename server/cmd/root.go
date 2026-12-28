@@ -52,8 +52,8 @@ func init() {
 	cobra.OnInitialize(initConfig)
 
 	Root.PersistentFlags().StringVar(&configs.DefaultConfig.Flags.Addr, "addr", configs.DefaultConfig.Flags.Addr, "addr")
-	Root.PersistentFlags().StringVar(&configs.DefaultConfig.Flags.OIDCIssuer, "oidc-issuer", configs.DefaultConfig.Flags.OIDCIssuer, "OIDC Issuer")
-	Root.PersistentFlags().StringVar(&configs.DefaultConfig.Flags.OIDCAudience, "oidc-audience", configs.DefaultConfig.Flags.OIDCAudience, "OIDC Audience")
+	Root.PersistentFlags().StringVar(&configs.DefaultConfig.Flags.AuthFlags.OIDCIssuer, "oidc-issuer", configs.DefaultConfig.Flags.AuthFlags.OIDCIssuer, "OIDC Issuer")
+	Root.PersistentFlags().StringVar(&configs.DefaultConfig.Flags.AuthFlags.OIDCAudience, "oidc-audience", configs.DefaultConfig.Flags.AuthFlags.OIDCAudience, "OIDC Audience")
 	Root.PersistentFlags().StringVar(&configs.DefaultConfig.Flags.Domain, "domain", configs.DefaultConfig.Flags.Domain, "domain")
 
 	Root.PersistentFlags().StringVar(&configs.DefaultConfig.Flags.DexFlags.CallbackURL, "dex-callback-url", configs.DefaultConfig.Flags.DexFlags.CallbackURL, "Dex Callback URL")
@@ -145,13 +145,13 @@ func (s *WebSrv) Start(ctx context.Context, ready server.ReadyFunc, run server.R
 		dex := dex.New(
 			s.cfg.Flags.DexFlags.ClientID,
 			s.cfg.Flags.DexFlags.ClientSecret,
-			s.cfg.Flags.OIDCIssuer,
+			s.cfg.Flags.AuthFlags.OIDCIssuer,
 			s.cfg.Flags.DexFlags.CallbackURL,
 			dex.WithScopes("openid", "profile", "email"),
 		)
 		providers.RegisterProvider(dex)
 
-		wellknown, err := humax.GetConfiguration(ctx, humax.DefaultClient, s.cfg.Flags.OIDCIssuer)
+		wellknown, err := humax.GetConfiguration(ctx, humax.DefaultClient, s.cfg.Flags.AuthFlags.OIDCIssuer)
 		if err != nil {
 			return err
 		}
@@ -199,33 +199,38 @@ func (s *WebSrv) Start(ctx context.Context, ready server.ReadyFunc, run server.R
 			Adapter:        ga,
 			Secret:         goth.GenerateKey(),
 			CookieHTTPOnly: true,
-			CookieSecure:   s.cfg.Flags.CookieSecure,
+			CookieSecure:   s.cfg.Flags.AuthFlags.CookieSecure,
 			LoginURL:       s.cfg.Flags.DexFlags.LoginURL,
 			CookieDomain:   s.cfg.Flags.Domain,
 		}
 
 		root := app.Domain(s.cfg.Flags.Domain)
-		root.Use(goth.Session(gothConfig))
+
+		if s.cfg.Flags.AuthFlags.Enabled {
+			root.Use(goth.Session(gothConfig))
+			root.Get("/session", goth.NewSessionHandler(gothConfig))
+			root.Get("/login/:provider", goth.NewBeginAuthHandler(gothConfig))
+			root.Get("/auth/:provider/callback", goth.NewCompleteAuthHandler(gothConfig))
+			root.Get("/logout", goth.NewLogoutHandler(gothConfig))
+		}
 
 		wellknownConfig := utils.WellknownConfig{
-			OidcIssuer: s.cfg.Flags.OIDCIssuer,
+			OidcIssuer: s.cfg.Flags.AuthFlags.OIDCIssuer,
 			ApiURL:     s.cfg.Flags.ApiURL,
 		}
 
 		root.Get(discovery.WellknownURL(utils.WellknownConfigURL), discovery.New(wellknownConfig))
-
-		root.Get("/session", goth.NewSessionHandler(gothConfig))
-		root.Get("/login/:provider", goth.NewBeginAuthHandler(gothConfig))
-		root.Get("/auth/:provider/callback", goth.NewCompleteAuthHandler(gothConfig))
-		root.Get("/logout", goth.NewLogoutHandler(gothConfig))
 
 		sites := app.Domain(":site." + s.cfg.Flags.Domain)
 		config := sites_middleware.Config{
 			Storage: storage,
 		}
 
-		sites.Use(goth.Session(gothConfig))
-		sites.Use(goth.Protect(gothConfig))
+		if s.cfg.Flags.AuthFlags.Enabled {
+			sites.Use(goth.Session(gothConfig))
+			sites.Use(goth.Protect(gothConfig))
+		}
+
 		sites.Use(sites_middleware.New(config))
 
 		api := root.Group("/api")
@@ -237,7 +242,7 @@ func (s *WebSrv) Start(ctx context.Context, ready server.ReadyFunc, run server.R
 				Type:             "openIdConnect",
 				In:               "header",
 				BearerFormat:     "JWT",
-				OpenIDConnectURL: s.cfg.Flags.OIDCIssuer,
+				OpenIDConnectURL: s.cfg.Flags.AuthFlags.OIDCIssuer,
 				Flows: &huma.OAuthFlows{
 					AuthorizationCode: &huma.OAuthFlow{
 						Scopes: map[string]string{
@@ -252,7 +257,7 @@ func (s *WebSrv) Start(ctx context.Context, ready server.ReadyFunc, run server.R
 		}
 
 		spec := humafiber.NewWithGroup(app, v1, apiConfig)
-		spec.UseMiddleware(humax.NewHumaMiddleware(spec, humax.WithWellknownConfig(wellknown), humax.WithAudience(configs.DefaultConfig.Flags.OIDCAudience), humax.WithValidators(humax.HasEmail)))
+		spec.UseMiddleware(humax.NewHumaMiddleware(spec, humax.WithWellknownConfig(wellknown), humax.WithAudience(configs.DefaultConfig.Flags.AuthFlags.OIDCAudience), humax.WithValidators(humax.HasEmail)))
 		huma.AutoRegister(spec, sitesHandler)
 
 		err = app.Listen(s.cfg.Flags.Addr)

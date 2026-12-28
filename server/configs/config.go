@@ -14,18 +14,26 @@ type Flags struct {
 	Domain string `envconfig:"BUILDER_DOMAIN" default:""`
 	// ApiURL is the URL for the builder API.
 	ApiURL string `envconfig:"BUILDER_API_URL" default:""`
-	// OIDCIssuer is the OIDC issuer URL.
-	OIDCIssuer string `envconfig:"BUILDER_OIDC_ISSUER" default:""`
-	// OIDCAudience is the OIDC audience.
-	OIDCAudience string `envconfig:"BUILDER_OIDC_AUDIENCE" default:""`
-	// CookieSecure sets the Secure attribute on session cookies (requires HTTPS).
-	CookieSecure bool `envconfig:"BUILDER_COOKIE_SECURE" default:"false"`
 	// DexFlags contains the flags for the Dex authentication provider.
 	DexFlags DexFlags
 	// PostgresFlags contains the flags for the PostgreSQL database.
 	PostgresFlags PostgresFlags
 	// AzureBlobFlags contains the flags for the Azure Blob storage.
 	AzureBlobFlags AzureBlobFlags
+	// AuthFlags contains the flags for authentication.
+	AuthFlags AuthFlags
+}
+
+// AuthFlags contains the flags for authentication.
+type AuthFlags struct {
+	// Enabled is a flag to enable authentication.
+	Enabled bool `envconfig:"BUILDER_AUTH_ENABLED" default:"true"`
+	// OIDCIssuer is the OIDC issuer URL.
+	OIDCIssuer string `envconfig:"BUILDER_OIDC_ISSUER" default:""`
+	// OIDCAudience is the OIDC audience.
+	OIDCAudience string `envconfig:"BUILDER_OIDC_AUDIENCE" default:""`
+	// CookieSecure sets the Secure attribute on session cookies (requires HTTPS).
+	CookieSecure bool `envconfig:"BUILDER_COOKIE_SECURE" default:"false"`
 }
 
 // PostgresFlags contains the flags for the PostgreSQL database.
@@ -79,6 +87,9 @@ type DexFlags struct {
 // NewFlags returns a new instance of Flags.
 func NewFlags() *Flags {
 	return &Flags{
+		AuthFlags: AuthFlags{
+			Enabled: true,
+		},
 		PostgresFlags: PostgresFlags{
 			Enabled:  true,
 			Host:     "localhost",
