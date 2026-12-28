@@ -32,7 +32,7 @@ jobs:
           go-version-file: www/go.mod
       - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
         with:
-          hugo-version: "latest"
+          hugo-version: '0.172.4'
           extended: true
       - run: hugo --minify
         working-directory: ./www/
